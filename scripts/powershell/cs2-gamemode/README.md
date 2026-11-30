@@ -43,8 +43,17 @@ Launches CS2 via Steam (if not already running) and starts the GameMode polling 
 ### Option 3: Run the core engine directly
 
 ```powershell
+# Inspect detected CPU topology and computed affinity mask (no Admin required)
+.\Autom8ed_CS2_GameMode.ps1 -DryRun
+
 # Auto-detect loop (must be admin)
 .\Autom8ed_CS2_GameMode.ps1
+
+# Launch CS2 with AC-friendly steam.exe affinity inheritance, then poll
+.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2
+
+# One-shot: launch CS2 with inherited affinity, starve browsers, then exit
+.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn
 
 # One-shot: apply game mode right now
 .\Autom8ed_CS2_GameMode.ps1 -GameOn
@@ -100,7 +109,12 @@ The directory is created automatically on first run.
 
 ## CPU affinity notes
 
-The script pins CS2 to **cores 1-7** by default, deliberately avoiding core 0 which typically handles DPCs and hardware interrupts on Windows. This is tuned for a system with 8 P-cores (HT disabled / E-cores disabled). If your topology differs, edit the `$script:GameCoreIndices` array in `Autom8ed_CS2_GameMode.ps1`.
+The script reads exact physical core and L3 cache topology dynamically via Win32 `GetLogicalProcessorInformationEx` (Processor Group 0):
+
+- **Intel hybrid (P + E cores):** selects P-cores only (highest `EfficiencyClass`).
+- **AMD multi-CCD / X3D:** selects the single L3 domain with the largest cache size (X3D V-Cache CCD, or CCD 0 on ties).
+- **Core 0 exclusion:** drops physical Core 0 (logical CPU 0 plus its HT/SMT sibling if enabled) so CS2 avoids Windows DPC/interrupt traffic, with a safe fallback on single-core topologies.
+- **Anti-cheat friendly launch:** `-LaunchCS2` applies the affinity mask temporarily to `steam.exe` before `-applaunch 730` so `cs2.exe` inherits it without opening a handle to `cs2.exe`, then restores `steam.exe` in `finally` (pass `-Direct` to target `cs2.exe` directly).
 
 ## Stopping
 
