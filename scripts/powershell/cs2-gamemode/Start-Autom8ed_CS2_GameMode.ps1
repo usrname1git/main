@@ -339,7 +339,7 @@ function New-GameModeLauncherForm {
     $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
     $form.MaximizeBox = $false
     $form.MinimizeBox = $true
-    $form.ClientSize = New-Object System.Drawing.Size(620, 615)
+    $form.ClientSize = New-Object System.Drawing.Size(740, 676)
     $form.BackColor = $bgMain
     $form.ForeColor = $fgText
     $form.Font = $fontUi
@@ -348,11 +348,12 @@ function New-GameModeLauncherForm {
     function New-Card([int]$y, [int]$h, [string]$title) {
         $p = New-Object System.Windows.Forms.Panel
         $p.Location = New-Object System.Drawing.Point(16, $y)
-        $p.Size = New-Object System.Drawing.Size(588, $h)
+        $p.Size = New-Object System.Drawing.Size(708, $h)
         $p.BackColor = $bgCard
         $p.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
         if (-not [string]::IsNullOrEmpty($title)) {
             $lbl = New-Object System.Windows.Forms.Label
+            $lbl.UseMnemonic = $false
             $lbl.Text = $title
             $lbl.Font = $fontBold
             $lbl.ForeColor = $fgAccent
@@ -366,6 +367,7 @@ function New-GameModeLauncherForm {
 
     function New-DarkButton([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [System.Drawing.Color]$back) {
         $b = New-Object System.Windows.Forms.Button
+        $b.UseMnemonic = $false
         $b.Text = $text
         $b.Location = New-Object System.Drawing.Point($x, $y)
         $b.Size = New-Object System.Drawing.Size($w, $h)
@@ -381,6 +383,7 @@ function New-GameModeLauncherForm {
 
     # --- Header ---
     $lblHeader = New-Object System.Windows.Forms.Label
+    $lblHeader.UseMnemonic = $false
     $lblHeader.Text = 'CS2 GameMode — All-Inclusive Launcher'
     $lblHeader.Font = $fontTitle
     $lblHeader.ForeColor = $fgText
@@ -389,6 +392,7 @@ function New-GameModeLauncherForm {
     $form.Controls.Add($lblHeader)
 
     $lblSub = New-Object System.Windows.Forms.Label
+    $lblSub.UseMnemonic = $false
     $lblSub.Text = 'Select options for this session (one-shot apply & exit, resident polling loop, or instant restore).'
     $lblSub.ForeColor = $fgMuted
     $lblSub.AutoSize = $true
@@ -396,23 +400,25 @@ function New-GameModeLauncherForm {
     $form.Controls.Add($lblSub)
 
     # --- Card 1: Live CPU Topology ---
-    $cardTopo = New-Card -y 60 -h 82 -title 'Detected CPU Topology (Win32 GetLogicalProcessorInformationEx)'
+    $cardTopo = New-Card -y 62 -h 104 -title 'Detected CPU Topology (Win32 GetLogicalProcessorInformationEx)'
     $txtTopo = New-Object System.Windows.Forms.TextBox
     $txtTopo.Multiline = $true
     $txtTopo.ReadOnly = $true
+    $txtTopo.WordWrap = $true
     $txtTopo.BorderStyle = [System.Windows.Forms.BorderStyle]::None
     $txtTopo.BackColor = $bgCard
     $txtTopo.ForeColor = $fgText
     $txtTopo.Font = $fontMono
-    $txtTopo.Location = New-Object System.Drawing.Point(12, 28)
-    $txtTopo.Size = New-Object System.Drawing.Size(562, 48)
+    $txtTopo.Location = New-Object System.Drawing.Point(12, 30)
+    $txtTopo.Size = New-Object System.Drawing.Size(684, 66)
     $txtTopo.Text = $TopologyText
     $txtTopo.TabStop = $false
     $cardTopo.Controls.Add($txtTopo)
 
     # --- Card 2: Run Mode ---
-    $cardMode = New-Card -y 152 -h 94 -title 'Run Mode'
+    $cardMode = New-Card -y 176 -h 110 -title 'Run Mode'
     $rbOneShot = New-Object System.Windows.Forms.RadioButton
+    $rbOneShot.UseMnemonic = $false
     $rbOneShot.Text = 'Apply once & exit (no background polling loop — like Start-CS2-Affinity.ps1)'
     $rbOneShot.AutoSize = $true
     $rbOneShot.Location = New-Object System.Drawing.Point(14, 30)
@@ -420,39 +426,43 @@ function New-GameModeLauncherForm {
     $cardMode.Controls.Add($rbOneShot)
 
     $rbPoll = New-Object System.Windows.Forms.RadioButton
+    $rbPoll.UseMnemonic = $false
     $rbPoll.Text = 'Resident polling loop (re-starve new browser tabs & auto-restore on CS2 exit)'
     $rbPoll.AutoSize = $true
-    $rbPoll.Location = New-Object System.Drawing.Point(14, 52)
+    $rbPoll.Location = New-Object System.Drawing.Point(14, 54)
     $rbPoll.Checked = ($InitialPrefs.RunMode -eq 'Poll')
     $cardMode.Controls.Add($rbPoll)
 
     $lblPoll = New-Object System.Windows.Forms.Label
+    $lblPoll.UseMnemonic = $false
     $lblPoll.Text = 'Poll (s):'
     $lblPoll.ForeColor = $fgMuted
     $lblPoll.AutoSize = $true
-    $lblPoll.Location = New-Object System.Drawing.Point(478, 54)
+    $lblPoll.Location = New-Object System.Drawing.Point(588, 56)
     $cardMode.Controls.Add($lblPoll)
 
     $numPoll = New-Object System.Windows.Forms.NumericUpDown
     $numPoll.Minimum = 1
     $numPoll.Maximum = 60
     $numPoll.Value = [Math]::Min(60, [Math]::Max(1, [int]$InitialPrefs.PollSeconds))
-    $numPoll.Location = New-Object System.Drawing.Point(526, 50)
-    $numPoll.Size = New-Object System.Drawing.Size(48, 23)
+    $numPoll.Location = New-Object System.Drawing.Point(642, 52)
+    $numPoll.Size = New-Object System.Drawing.Size(50, 23)
     $numPoll.BackColor = $bgInput
     $numPoll.ForeColor = $fgText
     $cardMode.Controls.Add($numPoll)
 
     $rbRestore = New-Object System.Windows.Forms.RadioButton
+    $rbRestore.UseMnemonic = $false
     $rbRestore.Text = 'Restore now (GameOff — restore browsers to Normal + EcoQoS OFF, reset CS2)'
     $rbRestore.AutoSize = $true
-    $rbRestore.Location = New-Object System.Drawing.Point(14, 72)
+    $rbRestore.Location = New-Object System.Drawing.Point(14, 78)
     $rbRestore.Checked = ($InitialPrefs.RunMode -eq 'Restore')
     $cardMode.Controls.Add($rbRestore)
 
     # --- Card 3: CS2 Launch & CPU Affinity ---
-    $cardCs2 = New-Card -y 256 -h 124 -title 'CS2 Launch, Affinity & Priority'
+    $cardCs2 = New-Card -y 296 -h 136 -title 'CS2 Launch, Affinity & Priority'
     $chkLaunch = New-Object System.Windows.Forms.CheckBox
+    $chkLaunch.UseMnemonic = $false
     $chkLaunch.Text = 'Launch CS2 via Steam (-applaunch 730)'
     $chkLaunch.AutoSize = $true
     $chkLaunch.Location = New-Object System.Drawing.Point(14, 30)
@@ -460,19 +470,21 @@ function New-GameModeLauncherForm {
     $cardCs2.Controls.Add($chkLaunch)
 
     $chkAffinity = New-Object System.Windows.Forms.CheckBox
+    $chkAffinity.UseMnemonic = $false
     $chkAffinity.Text = 'Pin CS2 CPU affinity (P-cores / primary X3D CCD minus Core 0)'
     $chkAffinity.AutoSize = $true
-    $chkAffinity.Location = New-Object System.Drawing.Point(14, 52)
+    $chkAffinity.Location = New-Object System.Drawing.Point(14, 54)
     $chkAffinity.Checked = [bool]$InitialPrefs.PinAffinity
     $cardCs2.Controls.Add($chkAffinity)
 
     $pnlAffMode = New-Object System.Windows.Forms.Panel
-    $pnlAffMode.Location = New-Object System.Drawing.Point(34, 73)
-    $pnlAffMode.Size = New-Object System.Drawing.Size(540, 22)
+    $pnlAffMode.Location = New-Object System.Drawing.Point(34, 78)
+    $pnlAffMode.Size = New-Object System.Drawing.Size(660, 24)
     $pnlAffMode.BackColor = $bgCard
     $cardCs2.Controls.Add($pnlAffMode)
 
     $rbInherit = New-Object System.Windows.Forms.RadioButton
+    $rbInherit.UseMnemonic = $false
     $rbInherit.Text = 'Steam inheritance (AC-safe, zero cs2.exe handles)'
     $rbInherit.AutoSize = $true
     $rbInherit.Location = New-Object System.Drawing.Point(0, 1)
@@ -480,22 +492,25 @@ function New-GameModeLauncherForm {
     $pnlAffMode.Controls.Add($rbInherit)
 
     $rbDirect = New-Object System.Windows.Forms.RadioButton
+    $rbDirect.UseMnemonic = $false
     $rbDirect.Text = 'Direct (-Direct, opens cs2.exe handle)'
     $rbDirect.AutoSize = $true
-    $rbDirect.Location = New-Object System.Drawing.Point(312, 1)
+    $rbDirect.Location = New-Object System.Drawing.Point(368, 1)
     $rbDirect.Checked = [bool]$InitialPrefs.DirectMode
     $pnlAffMode.Controls.Add($rbDirect)
 
     $chkBoost = New-Object System.Windows.Forms.CheckBox
+    $chkBoost.UseMnemonic = $false
     $chkBoost.Text = 'Boost CS2 process (High priority + EcoQoS OFF — opens cs2.exe handle)'
     $chkBoost.AutoSize = $true
-    $chkBoost.Location = New-Object System.Drawing.Point(14, 97)
+    $chkBoost.Location = New-Object System.Drawing.Point(14, 104)
     $chkBoost.Checked = [bool]$InitialPrefs.BoostCS2
     $cardCs2.Controls.Add($chkBoost)
 
     # --- Card 4: Browsers & Host Services ---
-    $cardSys = New-Card -y 390 -h 158 -title 'Background Browsers & Custom Services'
+    $cardSys = New-Card -y 442 -h 172 -title 'Background Browsers & Custom Services'
     $chkBrowsers = New-Object System.Windows.Forms.CheckBox
+    $chkBrowsers.UseMnemonic = $false
     $chkBrowsers.Text = 'Starve background browsers (BelowNormal priority + Win11 EcoQoS ON)'
     $chkBrowsers.AutoSize = $true
     $chkBrowsers.Location = New-Object System.Drawing.Point(14, 30)
@@ -503,8 +518,8 @@ function New-GameModeLauncherForm {
     $cardSys.Controls.Add($chkBrowsers)
 
     $txtBrowsers = New-Object System.Windows.Forms.TextBox
-    $txtBrowsers.Location = New-Object System.Drawing.Point(34, 52)
-    $txtBrowsers.Size = New-Object System.Drawing.Size(538, 23)
+    $txtBrowsers.Location = New-Object System.Drawing.Point(34, 54)
+    $txtBrowsers.Size = New-Object System.Drawing.Size(656, 24)
     $txtBrowsers.BackColor = $bgInput
     $txtBrowsers.ForeColor = $fgText
     $txtBrowsers.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
@@ -512,22 +527,23 @@ function New-GameModeLauncherForm {
     $cardSys.Controls.Add($txtBrowsers)
 
     $chkGodBrain = New-Object System.Windows.Forms.CheckBox
+    $chkGodBrain.UseMnemonic = $false
     $chkGodBrain.Text = 'Pause GodBrain before launch (stop GPU models/RustDesk/ClipShare, pause gym/Watch, Tailscale down)'
     $chkGodBrain.AutoSize = $true
-    $chkGodBrain.Location = New-Object System.Drawing.Point(14, 80)
+    $chkGodBrain.Location = New-Object System.Drawing.Point(14, 84)
     $chkGodBrain.Checked = [bool]$InitialPrefs.PauseGodBrain
     $cardSys.Controls.Add($chkGodBrain)
 
     $txtGbRepo = New-Object System.Windows.Forms.TextBox
-    $txtGbRepo.Location = New-Object System.Drawing.Point(34, 102)
-    $txtGbRepo.Size = New-Object System.Drawing.Size(454, 23)
+    $txtGbRepo.Location = New-Object System.Drawing.Point(34, 108)
+    $txtGbRepo.Size = New-Object System.Drawing.Size(566, 24)
     $txtGbRepo.BackColor = $bgInput
     $txtGbRepo.ForeColor = $fgText
     $txtGbRepo.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
     $txtGbRepo.Text = [string]$InitialPrefs.GodBrainRepo
     $cardSys.Controls.Add($txtGbRepo)
 
-    $btnBrowseGb = New-DarkButton -text 'Browse...' -x 494 -y 101 -w 78 -h 24 -back $btnSec
+    $btnBrowseGb = New-DarkButton -text 'Browse...' -x 608 -y 107 -w 82 -h 25 -back $btnSec
     $btnBrowseGb.Font = $fontUi
     $btnBrowseGb.Add_Click(({
         $fbd = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -543,15 +559,16 @@ function New-GameModeLauncherForm {
     $cardSys.Controls.Add($btnBrowseGb)
 
     $lblSvcs = New-Object System.Windows.Forms.Label
+    $lblSvcs.UseMnemonic = $false
     $lblSvcs.Text = 'Stop extra services (optional, comma-separated):'
     $lblSvcs.ForeColor = $fgMuted
     $lblSvcs.AutoSize = $true
-    $lblSvcs.Location = New-Object System.Drawing.Point(14, 132)
+    $lblSvcs.Location = New-Object System.Drawing.Point(14, 139)
     $cardSys.Controls.Add($lblSvcs)
 
     $txtSvcs = New-Object System.Windows.Forms.TextBox
-    $txtSvcs.Location = New-Object System.Drawing.Point(296, 129)
-    $txtSvcs.Size = New-Object System.Drawing.Size(276, 23)
+    $txtSvcs.Location = New-Object System.Drawing.Point(308, 136)
+    $txtSvcs.Size = New-Object System.Drawing.Size(382, 24)
     $txtSvcs.BackColor = $bgInput
     $txtSvcs.ForeColor = $fgText
     $txtSvcs.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
@@ -560,16 +577,17 @@ function New-GameModeLauncherForm {
 
     # --- Footer ---
     $chkSave = New-Object System.Windows.Forms.CheckBox
+    $chkSave.UseMnemonic = $false
     $chkSave.Text = 'Save selections as default'
     $chkSave.AutoSize = $true
     $chkSave.ForeColor = $fgMuted
-    $chkSave.Location = New-Object System.Drawing.Point(16, 566)
+    $chkSave.Location = New-Object System.Drawing.Point(16, 634)
     $chkSave.Checked = $true
     $form.Controls.Add($chkSave)
 
-    $btnPreview = New-DarkButton -text 'Dry Run Preview' -x 236 -y 560 -w 130 -h 34 -back $btnSec
-    $btnLaunch  = New-DarkButton -text 'Launch / Apply'  -x 376 -y 560 -w 130 -h 34 -back $btnGreen
-    $btnCancel  = New-DarkButton -text 'Cancel'          -x 516 -y 560 -w 88  -h 34 -back $btnSec
+    $btnPreview = New-DarkButton -text 'Dry Run Preview' -x 354 -y 626 -w 134 -h 34 -back $btnSec
+    $btnLaunch  = New-DarkButton -text 'Launch / Apply'  -x 498 -y 626 -w 130 -h 34 -back $btnGreen
+    $btnCancel  = New-DarkButton -text 'Cancel'          -x 638 -y 626 -w 86  -h 34 -back $btnSec
     $form.Controls.Add($btnPreview)
     $form.Controls.Add($btnLaunch)
     $form.Controls.Add($btnCancel)
