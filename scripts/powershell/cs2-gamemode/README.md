@@ -1,125 +1,128 @@
 # Autom8ed CS2 GameMode
 
-> Automatically starve background browsers and boost CS2 when you play — restore everything when you quit. A lightweight, Process Lasso-style optimizer built entirely in PowerShell.
+> Lightweight native PowerShell CS2 launchers & Process Lasso alternative: accurate Win32 CPU/L3 affinity pinning, anti-cheat-friendly Steam inheritance, background browser EcoQoS throttling, and optional custom/GodBrain service suspension.
 
-## What it does
+## Three-Script Suite
 
-| CS2 launches | CS2 exits |
-|---|---|
-| Browsers (Edge, Chrome, Brave, Opera, Firefox) → **BelowNormal** priority + **EcoQoS** throttled | Browsers → **Normal** priority, EcoQoS disabled |
-| CS2 → **High** priority, pinned to P-cores 1-7 (avoids core 0 DPC/interrupt traffic) | CS2 affinity reset to all cores |
-
-The polling loop re-applies settings to **newly spawned** browser processes too, so tabs opened mid-game are throttled immediately.
+| # | Script | Purpose | Admin Required? | Background Loop? |
+|---|---|---|---|---|
+| **1** | `Start-CS2-Affinity.ps1` | **Simple CPU affinity only** — detects P-cores / primary X3D L3 CCD minus Core 0, pins via `steam.exe` inheritance (zero `cs2.exe` handles), restores `steam.exe`, and exits immediately. | No | No |
+| **2** | `GodBrain\Start-CS2.ps1` + `GodBrain-Cs2.ps1` *(in [usrname1git/GodBrain](https://github.com/usrname1git/GodBrain))* | **Dedicated GodBrain & host services** — pauses local AI models/GPU slots, gym training, Watch/Logon tasks, RustDesk, ClipShare, disconnects Tailscale, and launches CS2 with the same L3 + Steam-inheritance affinity path. | Yes (for tasks/services) | No |
+| **3** | `Start-Autom8ed_CS2_GameMode.ps1` + `Autom8ed_CS2_GameMode.ps1` | **All-inclusive launcher + dark-mode options UI** — lets you pick **one-shot apply & exit** or **resident polling loop**, CPU affinity (Steam inheritance vs Direct), CS2 High priority + EcoQoS OFF, browser starving (`BelowNormal` + EcoQoS ON), and optional GodBrain / custom service stops. | Only when elevated options are selected | Optional (user choice) |
 
 ## Requirements
 
 - **Windows 10 / 11** (EcoQoS requires Windows 11 22H2+ for full effect)
-- **PowerShell 5.1** or **PowerShell 7+**
-- **Administrator** privileges (needed for process priority/affinity/EcoQoS APIs)
+- **Windows PowerShell 5.1** or **PowerShell 7+** (`pwsh`)
+- **Administrator** privileges only when using browser throttling, CS2 priority/EcoQoS changes, `-Direct` affinity, or service/GodBrain suspension (`Start-CS2-Affinity.ps1`, `-DryRun`, and Steam-affinity-only one-shot runs work as a standard user)
 
-## Files
+## Files in this folder
 
 | File | Purpose |
 |---|---|
-| `Start-Autom8ed_CS2_GameMode.ps1` | **Entrypoint** — launches CS2 via Steam, auto-elevates to admin, then starts the GameMode polling loop. This is what you run (or point a shortcut at). |
-| `Autom8ed_CS2_GameMode.ps1` | **Core engine** — polling loop, browser starving, CS2 boosting, EcoQoS P/Invoke, hybrid CPU detection. Called by the starter; can also be run standalone. |
+| `Start-CS2-Affinity.ps1` | **Standalone affinity launcher** — pure CPU/L3 affinity via `steam.exe` inheritance, then exits immediately. |
+| `Start-Autom8ed_CS2_GameMode.ps1` | **All-inclusive GUI launcher** — opens a native dark-mode WinForms window showing live detected CPU topology and all toggles (persisted to `%LOCALAPPDATA%\Autom8ed\cs2-gamemode-prefs.json`). Also supports `-NoGui` / CLI flags. |
+| `Autom8ed_CS2_GameMode.ps1` | **Core engine** — Win32 topology detection, Steam affinity inheritance, EcoQoS P/Invoke, browser starving/restoring, optional GodBrain/service pause, and one-shot or polling execution. |
 
 ## Quick start
 
-### Option 1: One-click (recommended)
+### Option 1: All-inclusive dark-mode launcher UI (recommended)
 
 ```powershell
 .\Start-Autom8ed_CS2_GameMode.ps1
 ```
 
-Launches CS2 via Steam (if not already running) and starts the GameMode polling loop in the same window. The script auto-elevates via UAC — no need to open an admin shell first.
+Opens the native dark-mode options window where you can:
+- Inspect your live detected CPU topology, L3 domains, and computed affinity mask.
+- Choose **Apply once & exit (one-shot)**, **Resident polling loop** (customizable interval), or **Restore now (GameOff)**.
+- Toggle **Launch CS2 via Steam**, **Pin CPU affinity** (**Steam inheritance** vs **Direct**), **Boost CS2** (`High` + EcoQoS OFF), **Starve browsers** (editable process list), **Pause GodBrain**, and **Stop extra Windows services**.
+- Click **Dry Run Preview** to inspect the exact command and elevation requirement before running.
+- Save your selections as defaults (`%LOCALAPPDATA%\Autom8ed\cs2-gamemode-prefs.json`). Auto-elevates via UAC only when the selected options require Administrator.
 
-### Option 2: GameMode only (CS2 already running)
+### Option 2: Simple CPU affinity only (zero background process, no UAC)
 
 ```powershell
-.\Start-Autom8ed_CS2_GameMode.ps1 -NoCS2
+# Launch CS2 with inherited affinity from steam.exe, then exit
+.\Start-CS2-Affinity.ps1
+
+# Preview detected CPU/L3 topology and affinity mask without launching
+.\Start-CS2-Affinity.ps1 -DryRun
+
+# Set affinity directly on cs2.exe instead of inheriting from steam.exe
+.\Start-CS2-Affinity.ps1 -Direct
 ```
 
-### Option 3: Run the core engine directly
+### Option 3: Headless CLI / shortcuts (`Autom8ed_CS2_GameMode.ps1`)
 
 ```powershell
 # Inspect detected CPU topology and computed affinity mask (no Admin required)
 .\Autom8ed_CS2_GameMode.ps1 -DryRun
 
-# Auto-detect loop (must be admin)
-.\Autom8ed_CS2_GameMode.ps1
+# One-shot: launch CS2 with Steam-inherited affinity + starve browsers, then exit (no cs2.exe handle)
+.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn -NoBoost
 
-# Launch CS2 with AC-friendly steam.exe affinity inheritance, then poll
-.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2
+# One-shot: launch CS2 + starve browsers + boost CS2 + pause GodBrain, then exit
+.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn -PauseGodBrain
 
-# One-shot: launch CS2 with inherited affinity, starve browsers, then exit
-.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn
+# Resident polling loop (re-starves newly opened browser tabs, restores on CS2 exit)
+.\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -PollSeconds 3
 
-# One-shot: apply game mode right now
+# One-shot: apply to already-running CS2 and browsers now
 .\Autom8ed_CS2_GameMode.ps1 -GameOn
 
-# One-shot: restore browsers right now
+# One-shot: restore browsers and reset CS2 priority/affinity
 .\Autom8ed_CS2_GameMode.ps1 -GameOff
 
-# Custom poll interval
-.\Autom8ed_CS2_GameMode.ps1 -PollSeconds 5
+# Bypass the GUI from the starter script
+.\Start-Autom8ed_CS2_GameMode.ps1 -NoGui -NoCS2
 ```
+
+## Anti-cheat handle matrix
+
+| Feature | Opens handle to `cs2.exe`? | Notes |
+|---|---|---|
+| CPU affinity via **Steam inheritance** (default) | **No** | Temporarily pins `steam.exe` before `-applaunch 730` and restores `steam.exe` in `finally`. Safe with kernel anti-cheats. |
+| Browser starving (`BelowNormal` + EcoQoS ON) | **No** | Touches only listed browser processes. |
+| Pause GodBrain / stop custom services | **No** | Stops host/AI processes and selected Windows services before launch. |
+| CPU affinity with `-Direct` | **Yes** | Sets `ProcessorAffinity` directly on `cs2.exe`; may be blocked by kernel AC. |
+| Boost CS2 (`High` priority + EcoQoS OFF) | **Yes** | Calls `PriorityClass` / `SetProcessInformation` on `cs2.exe`; unchecked by default in the GUI (`-NoBoost` in CLI) so you can opt in when not under kernel AC. |
 
 ## Desktop shortcut (one-time setup)
 
-Run this once **from the script's directory** in an admin PowerShell to create a "CS2 GameMode" shortcut on your Desktop:
+Run this once **from the script's directory** to create a desktop shortcut for the all-inclusive launcher UI:
 
 ```powershell
-$ScriptDir = $PSScriptRoot   # or set to the folder where you placed the scripts
+$ScriptDir = $PSScriptRoot
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut("$env:USERPROFILE\Desktop\CS2 GameMode.lnk")
-$sc.TargetPath       = "powershell.exe"
-$sc.Arguments         = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptDir\Start-Autom8ed_CS2_GameMode.ps1`""
-$sc.WorkingDirectory  = $ScriptDir
-$sc.Description       = "Launch CS2 + Autom8ed GameMode"
+$sc.TargetPath       = "powershell.exe"   # or C:\pwsh\pwsh.exe
+$sc.Arguments        = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptDir\Start-Autom8ed_CS2_GameMode.ps1`""
+$sc.WorkingDirectory = $ScriptDir
+$sc.Description      = "Launch CS2 + Autom8ed GameMode (Options UI)"
 $sc.Save()
 ```
 
-The shortcut auto-elevates via the script's built-in UAC prompt.
+For the simple affinity-only shortcut (no UAC, exits immediately), point `-File` at `Start-CS2-Affinity.ps1` instead.
 
-## How it works
+## Logs & Preferences
 
-```
-Start-Autom8ed_CS2_GameMode.ps1
-  ├─ Elevate to admin (UAC)
-  ├─ Start CS2 via steam://rungameid/730
-  └─ & Autom8ed_CS2_GameMode.ps1   ← polling loop
-        ├─ Detect P-core / E-core topology
-        └─ Loop every 3s:
-             CS2 detected?
-             ├─ YES → Starve browsers (BelowNormal + EcoQoS)
-             │        Boost CS2 (High + P-core affinity)
-             └─ NO  → Restore browsers (Normal + EcoQoS off)
-```
-
-## Logs
-
-All events are logged to:
-
-```
-C:\Tools\autom8ed\Logs\GameMode.log
-```
-
-The directory is created automatically on first run.
+- **Event log:** `C:\Tools\autom8ed\Logs\GameMode.log`
+- **Saved GUI defaults:** `%LOCALAPPDATA%\Autom8ed\cs2-gamemode-prefs.json`
 
 ## CPU affinity notes
 
-The script reads exact physical core and L3 cache topology dynamically via Win32 `GetLogicalProcessorInformationEx` (Processor Group 0):
+Both `Start-CS2-Affinity.ps1` and `Autom8ed_CS2_GameMode.ps1` read exact physical core and L3 cache topology dynamically via Win32 `GetLogicalProcessorInformationEx` (Processor Group 0):
 
 - **Intel hybrid (P + E cores):** selects P-cores only (highest `EfficiencyClass`).
 - **AMD multi-CCD / X3D:** selects the single L3 domain with the largest cache size (X3D V-Cache CCD, or CCD 0 on ties).
 - **Core 0 exclusion:** drops physical Core 0 (logical CPU 0 plus its HT/SMT sibling if enabled) so CS2 avoids Windows DPC/interrupt traffic, with a safe fallback on single-core topologies.
-- **Anti-cheat friendly launch:** `-LaunchCS2` applies the affinity mask temporarily to `steam.exe` before `-applaunch 730` so `cs2.exe` inherits it without opening a handle to `cs2.exe`, then restores `steam.exe` in `finally` (pass `-Direct` to target `cs2.exe` directly).
+- **64-CPU / 32-bit safety:** uses `BitConverter` (`ConvertTo-AffinityIntPtr` / `ConvertFrom-AffinityIntPtr`) to avoid bit-63 overflow and cleanly guard 32-bit hosts.
+- **Fullscreen safety:** uses disposed `[System.Diagnostics.Process]::GetProcessesByName()` calls instead of `Get-Process` to avoid handle leaks and exclusive-fullscreen focus steals.
 
-## Stopping
+## Stopping (Polling mode)
 
-- **Close the window** running the script, or press **Ctrl+C**.
-- The `finally` block automatically restores browser priorities on exit.
+- **Close the console window** or press **Ctrl+C**.
+- The `finally` block automatically restores browser priorities and disables EcoQoS on exit.
 
 ## License
 
@@ -127,4 +130,4 @@ The script reads exact physical core and L3 cache topology dynamically via Win32
 
 ---
 
-*Part of [autom8edIT/main](https://github.com/autom8edIT/main) — I got tired of doing things manually, so I autom8ed.it.*
+*Part of [usrname1git/main](https://github.com/usrname1git/main) — I got tired of doing things manually, so I autom8ed.it.*

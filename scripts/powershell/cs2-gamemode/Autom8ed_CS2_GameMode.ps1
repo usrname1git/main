@@ -1,17 +1,18 @@
 # Autom8ed_CS2_GameMode.ps1
-# Auto "starve browsers + boost CS2" when cs2.exe is running, restore when it exits.
-# Replaces Process Lasso for CS2 gaming sessions.
-# Run elevated (Admin required for process priority/affinity/EcoQoS; -DryRun works without Admin).
-# Works in PS5.1 and PS7+.
+# All-inclusive CS2 optimizer engine: CPU affinity (Win32 P-core / X3D L3 CCD minus Core 0),
+# optional CS2 High priority + EcoQoS OFF, optional background browser starving (BelowNormal + EcoQoS ON),
+# optional GodBrain / custom service pause, and either one-shot apply-and-exit or resident polling loop.
+# Works in Windows PowerShell 5.1 and PowerShell 7+.
 #
 # Usage:
-#   .\Autom8ed_CS2_GameMode.ps1                  # Auto-detect CS2 start/stop (polling loop, stays resident)
-#   .\Autom8ed_CS2_GameMode.ps1 -DryRun          # Show detected CPU topology and target affinity mask, then exit
-#   .\Autom8ed_CS2_GameMode.ps1 -LaunchCS2       # Launch CS2 with AC-friendly Steam affinity inheritance, then poll
-#   .\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn # Launch CS2 + one-shot starve/boost, then exit
-#   .\Autom8ed_CS2_GameMode.ps1 -GameOn          # One-shot: starve browsers + boost CS2 now, then exit
-#   .\Autom8ed_CS2_GameMode.ps1 -GameOff         # One-shot: restore browsers + unboost CS2, then exit
-#   .\Autom8ed_CS2_GameMode.ps1 -PollSeconds 5   # Change poll interval (default 3s)
+#   .\Autom8ed_CS2_GameMode.ps1                         # Resident polling loop (starve browsers + boost CS2)
+#   .\Autom8ed_CS2_GameMode.ps1 -DryRun                 # Show detected CPU topology and target affinity mask, then exit
+#   .\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn      # One-shot: launch CS2 with Steam-inherited affinity + options, then exit
+#   .\Autom8ed_CS2_GameMode.ps1 -LaunchCS2 -GameOn -NoBoost -NoBrowsers # Pure non-elevated AC-safe Steam affinity launch
+#   .\Autom8ed_CS2_GameMode.ps1 -LaunchCS2              # Launch CS2 with Steam-inherited affinity, then poll
+#   .\Autom8ed_CS2_GameMode.ps1 -GameOn                 # One-shot: apply selected options now, then exit
+#   .\Autom8ed_CS2_GameMode.ps1 -GameOff                # One-shot: restore browsers + unboost CS2, then exit
+#   .\Autom8ed_CS2_GameMode.ps1 -PollSeconds 5          # Change poll interval (default 3s)
 
 [CmdletBinding()]
 # PSScriptAnalyzer: disable unapproved verb warnings (this script uses system-level performance tuning verbs)
@@ -24,6 +25,13 @@ param(
     [int]$TimeoutSeconds = 45,
     [switch]$LaunchCS2,
     [switch]$Direct,
+    [switch]$NoAffinity,
+    [switch]$NoBoost,
+    [switch]$NoBrowsers,
+    [string[]]$Browsers = @('msedge', 'brave', 'chrome', 'opera', 'firefox'),
+    [switch]$PauseGodBrain,
+    [string]$GodBrainRepo = '',
+    [string[]]$StopServices = @(),
     [switch]$DryRun
 )
 
@@ -31,7 +39,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 # --- Config ---
-[string[]]$Browsers = @('msedge', 'brave', 'chrome', 'opera', 'firefox')
+[string[]]$Browsers = @($Browsers | ForEach-Object { $_.Split(',') } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+[string[]]$StopServices = @($StopServices | ForEach-Object { $_.Split(',') } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [string]$GameExe    = 'cs2'
 
 $LogDir  = 'C:\Tools\autom8ed\Logs'
@@ -390,6 +399,56 @@ function Start-Cs2WithAffinity {
     return $detected
 }
 
+function Resolve-GodBrainRepo {
+    param([string]$ExplicitRepo)
+    $candidates = @()
+    if (-not [string]::IsNullOrWhiteSpace($ExplicitRepo)) { $candidates += $ExplicitRepo }
+    $candidates += @(
+        (Join-Path $env:USERPROFILE 'Documents\GitHub\GodBrain'),
+        (Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) 'GodBrain')
+    )
+    foreach ($dir in $candidates) {
+        if (-not [string]::IsNullOrWhiteSpace($dir)) {
+            $helper = Join-Path $dir 'GodBrain-Cs2.ps1'
+            if (Test-Path -LiteralPath $helper -PathType Leaf) {
+                return [System.IO.Path]::GetFullPath($dir)
+            }
+        }
+    }
+    return $null
+}
+
+function Invoke-PauseCustomServices {
+    if ($PauseGodBrain) {
+        $gbRoot = Resolve-GodBrainRepo -ExplicitRepo $GodBrainRepo
+        if (-not $gbRoot) {
+            throw "PauseGodBrain requested, but GodBrain-Cs2.ps1 was not found. Pass -GodBrainRepo 'C:\path\to\GodBrain'."
+        }
+        $gbHelper = Join-Path $gbRoot 'GodBrain-Cs2.ps1'
+        Write-Host ("[*] Pausing GodBrain services via {0}..." -f $gbHelper)
+        Write-Log ("[*] Pausing GodBrain services via {0}" -f $gbHelper)
+        & {
+            . $gbHelper
+            Suspend-GodBrainForCs2 $gbRoot
+        }
+    }
+    foreach ($svcName in $StopServices) {
+        $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+        if (-not $svc) {
+            Write-Warning ("Service '{0}' not found; skipping." -f $svcName)
+            Write-Log ("[!] Service '{0}' not found; skipped" -f $svcName)
+            continue
+        }
+        if ($svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+            Write-Host ("[*] Stopping service '{0}'..." -f $svcName)
+            Write-Log ("[*] Stopping service '{0}'" -f $svcName)
+            Stop-Service -Name $svcName -Force -ErrorAction Stop
+        } else {
+            Write-Host ("[*] Service '{0}' is already stopped." -f $svcName)
+        }
+    }
+}
+
 $script:Topology        = Get-Cs2CpuTopology
 $script:GameCoreIndices = $script:Topology.LogicalIds
 $script:AffinityMask    = $script:Topology.AffinityMask
@@ -406,12 +465,15 @@ if ($DryRun) {
     exit 0
 }
 
-# --- Admin check ---
-$identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
-$principal = [Security.Principal.WindowsPrincipal]$identity
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Warning 'This script requires elevation. Run as Administrator (or use -DryRun to inspect topology).'
-    exit 1
+# --- Admin check (only required when elevated operations are selected) ---
+$needsAdmin = $GameOff -or (-not $NoBrowsers) -or (-not $NoBoost) -or $Direct -or $PauseGodBrain -or ($StopServices.Count -gt 0)
+if ($needsAdmin) {
+    $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = [Security.Principal.WindowsPrincipal]$identity
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Write-Warning 'Selected options require elevation. Run as Administrator (or use -DryRun / Steam-affinity-only mode).'
+        exit 1
+    }
 }
 
 Write-Log ('[*] CPU={0} | {1}P/{2}L | Hybrid={3} | SMT={4} | {5} | CS2 logical CPUs={6} (mask=0x{7:X})' -f `
@@ -526,30 +588,38 @@ function Invoke-RestoreBrowsers {
 }
 
 function Invoke-BoostGame {
+    if ($NoBoost -and ($NoAffinity -or -not $Direct)) {
+        # Zero cs2.exe handle opens when boost is disabled and affinity is either off or inherited via steam.exe
+        return
+    }
     $procs = @([System.Diagnostics.Process]::GetProcessesByName($GameExe))
     try {
         foreach ($p in $procs) {
-            try {
-                if ($p.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
-                    $p.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
-                    Write-Log "[+] CS2 PID=$($p.Id) -> High priority"
+            if (-not $NoBoost) {
+                try {
+                    if ($p.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
+                        $p.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
+                        Write-Log "[+] CS2 PID=$($p.Id) -> High priority"
+                    }
+                } catch {
+                    Write-Log "[!] BOOST priority fail PID=$($p.Id): $($_.Exception.Message)"
                 }
-            } catch {
-                Write-Log "[!] BOOST priority fail PID=$($p.Id): $($_.Exception.Message)"
+
+                Set-EcoQos -Proc $p -Enable $false
             }
 
-            Set-EcoQos -Proc $p -Enable $false
-
-            try {
-                $currentMask = ConvertFrom-AffinityIntPtr -Pointer $p.ProcessorAffinity
-                if ($currentMask -ne $script:AffinityMask) {
-                    $p.ProcessorAffinity = $script:PCoreMask
-                    Write-Log ("[+] CS2 PID={0} -> Affinity set to logical CPUs {1} (mask=0x{2:X})" -f $p.Id, ($script:GameCoreIndices -join ','), $script:AffinityMask)
-                } else {
-                    Write-Log ("[*] CS2 PID={0} already pinned to mask=0x{1:X}" -f $p.Id, $script:AffinityMask)
+            if (-not $NoAffinity) {
+                try {
+                    $currentMask = ConvertFrom-AffinityIntPtr -Pointer $p.ProcessorAffinity
+                    if ($currentMask -ne $script:AffinityMask) {
+                        $p.ProcessorAffinity = $script:PCoreMask
+                        Write-Log ("[+] CS2 PID={0} -> Affinity set to logical CPUs {1} (mask=0x{2:X})" -f $p.Id, ($script:GameCoreIndices -join ','), $script:AffinityMask)
+                    } else {
+                        Write-Log ("[*] CS2 PID={0} already pinned to mask=0x{1:X}" -f $p.Id, $script:AffinityMask)
+                    }
+                } catch {
+                    Write-Log "[!] BOOST affinity fail PID=$($p.Id): $($_.Exception.Message) (may be protected by kernel AC; use -LaunchCS2 without -Direct to inherit from steam.exe)"
                 }
-            } catch {
-                Write-Log "[!] BOOST affinity fail PID=$($p.Id): $($_.Exception.Message) (may be protected by kernel AC; use -LaunchCS2 without -Direct to inherit from steam.exe)"
             }
         }
     } finally {
@@ -574,24 +644,41 @@ function Invoke-UnboostGame {
     }
 }
 
-# --- Optional launch via AC-friendly Steam affinity inheritance ---
-if ($LaunchCS2) {
-    $null = Start-Cs2WithAffinity -ExplicitSteamExe $SteamExe -WaitSeconds $TimeoutSeconds -UseDirect:$Direct
-}
-
-# --- One-shot modes ---
-if ($GameOn) {
-    Write-Log '[cmd] GameOn (manual)'
-    Invoke-StarveBrowsers
-    Invoke-BoostGame
-    Write-Log '[+] GameOn applied. Exiting.'
-    exit 0
-}
+# --- One-shot restore mode ---
 if ($GameOff) {
     Write-Log '[cmd] GameOff (manual)'
-    Invoke-RestoreBrowsers
-    Invoke-UnboostGame
+    if (-not $NoBrowsers) { Invoke-RestoreBrowsers }
+    if (-not $NoBoost -or -not $NoAffinity) { Invoke-UnboostGame }
     Write-Log '[+] GameOff applied. Exiting.'
+    exit 0
+}
+
+# --- Optional pre-launch GodBrain / custom service pause ---
+if ($PauseGodBrain -or $StopServices.Count -gt 0) {
+    Invoke-PauseCustomServices
+}
+
+# --- Optional launch via Steam (inherited affinity unless -NoAffinity or -Direct) ---
+if ($LaunchCS2) {
+    if ($NoAffinity) {
+        if (-not (Test-ProcessRunning -Name $GameExe)) {
+            $steamPath = Resolve-SteamExe -ExplicitPath $SteamExe
+            Write-Host '[*] Launching CS2 via Steam (CPU affinity unchanged)...'
+            Write-Log '[*] Launching CS2 via Steam (-NoAffinity)'
+            Start-Process -FilePath $steamPath -ArgumentList @('-applaunch', '730')
+            $null = Wait-ForProcessName -Name $GameExe -Seconds $TimeoutSeconds
+        }
+    } else {
+        $null = Start-Cs2WithAffinity -ExplicitSteamExe $SteamExe -WaitSeconds $TimeoutSeconds -UseDirect:$Direct
+    }
+}
+
+# --- One-shot apply-and-exit mode ---
+if ($GameOn) {
+    Write-Log '[cmd] GameOn (one-shot)'
+    if (-not $NoBrowsers) { Invoke-StarveBrowsers }
+    Invoke-BoostGame
+    Write-Log '[+] GameOn applied. Exiting.'
     exit 0
 }
 
@@ -616,8 +703,8 @@ try {
             $script:Gaming = $true
             $script:BoostedPIDs = @{}
             Write-Log '[*] CS2 DETECTED -> Entering game mode'
-            Write-Host '[*] CS2 detected! Starving browsers, boosting CS2...'
-            Invoke-StarveBrowsers
+            Write-Host '[*] CS2 detected! Applying selected CS2 GameMode options...'
+            if (-not $NoBrowsers) { Invoke-StarveBrowsers }
             Invoke-BoostGame
             foreach ($procId in $cs2Ids) { $script:BoostedPIDs[$procId] = $true }
         }
@@ -631,7 +718,7 @@ try {
                 }
             }
             if ($needsBoost) { Invoke-BoostGame }
-            Invoke-StarveBrowsers -OnlyUnthrottled
+            if (-not $NoBrowsers) { Invoke-StarveBrowsers -OnlyUnthrottled }
         }
         elseif ($cs2Ids.Count -eq 0 -and $script:Gaming) {
             # CS2 just exited
@@ -639,17 +726,17 @@ try {
             $script:BoostedPIDs = @{}
             Write-Log '[*] CS2 EXITED -> Restoring browsers'
             Write-Host '[*] CS2 exited. Restoring browser priorities...'
-            Invoke-RestoreBrowsers
+            if (-not $NoBrowsers) { Invoke-RestoreBrowsers }
         }
 
         Start-Sleep -Seconds $PollSeconds
     }
 } finally {
     # Ctrl+C or termination: clean up
-    if ($script:Gaming) {
+    if ($script:Gaming -and -not $NoBrowsers) {
         Write-Log '[*] Script interrupted during game mode. Restoring browsers.'
         Invoke-RestoreBrowsers
     }
     Write-Log '[*] Autom8ed_CS2_GameMode stopped.'
-    Write-Host '[*] GameMode stopped. Browsers restored.'
+    Write-Host '[*] GameMode stopped.'
 }
