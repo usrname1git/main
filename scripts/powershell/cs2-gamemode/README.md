@@ -31,6 +31,8 @@
 
 ![CS2 GameMode Desktop Shortcut Creator](./assets/create-desktop-shortcut.jpg)
 
+![CS2 GameMode All-Inclusive Dark-Mode Launcher UI](./assets/CS2_GameMode.jpg)
+
 ### Option 1: All-inclusive dark-mode launcher UI (recommended)
 
 ```powershell
