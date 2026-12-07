@@ -16,7 +16,7 @@ This catalog provides a comprehensive index of all projects, scripts, guides, an
 
 | Name | Description | Language | Status |
 |------|-------------|----------|--------|
-| [`usrname1git/GodBrain`](https://github.com/usrname1git/GodBrain) | Local-first Windows C++ AI kernel, shared MongoDB memory/RAG, native tools, Reclaim11, and desktop automation | C++ / PowerShell | Active |
+| [`usrname1git/GodBrain`](https://github.com/usrname1git/GodBrain) | Local-first Windows C++ AI kernel, shared MongoDB memory/RAG, native tools, Reclaim11, and Creation Lab (`24/24`-course autonomous Frontend University + DB-verified site/webshop builder) | C++ / PowerShell / JS | Active |
 | [`usrname1git/UEFITool`](https://github.com/usrname1git/UEFITool) | Upgraded UEFITool NE fork with image editing, reconstruction, Intel FIT/microcode sync, NVRAM rebuild, `UEFIReplace`, and `UEFIPatch` | C++ / Qt | Active |
 | [`usrname1git/Chrome-MFA-extension`](https://github.com/usrname1git/Chrome-MFA-extension) | Local TOTP/MFA browser extension *(supersedes legacy snapshot in `projects/autom8ed-MFA`)* | JavaScript / HTML / CSS | Stable |
 

@@ -22,7 +22,7 @@ Central engineering hub for **Autom8edIT** — bare-metal Linux/Windows guides, 
 
 ## Standalone Flagship Repositories
 
-- **[`usrname1git/GodBrain`](https://github.com/usrname1git/GodBrain)** — local-first Windows C++ AI kernel, shared MongoDB memory/RAG, native host tools, Reclaim11, and CS2/desktop automation
+- **[`usrname1git/GodBrain`](https://github.com/usrname1git/GodBrain)** — local-first Windows C++ AI kernel, shared MongoDB memory/RAG, native host tools, Reclaim11, CS2/desktop automation, and **Creation Lab** (`24/24`-course autonomous Frontend University with `437` browser-qualified lessons + DB-verified client site/webshop builder)
 - **[`usrname1git/UEFITool`](https://github.com/usrname1git/UEFITool)** — upgraded UEFITool NE fork with full image editing, reconstruction, Intel FIT/microcode sync, NVRAM rebuild, `UEFIReplace`, and `UEFIPatch`
 - **[`usrname1git/Chrome-MFA-extension`](https://github.com/usrname1git/Chrome-MFA-extension)** — production-ready local TOTP/MFA browser extension *(supersedes the older snapshot in `projects/autom8ed-MFA`)*
 - **[`autom8ed.me/case-studies/`](https://autom8ed.me/case-studies/)** — full hardware, firmware, and systems engineering write-ups
