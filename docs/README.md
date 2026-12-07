@@ -13,6 +13,7 @@ This directory contains general documentation, guides, and resources that apply 
 
 ### Guides
 - [Lean Devuan 6 (Excalibur) + Xorg + `xfwm4` from Bare TTY](Devuan6-Minimal-TTY-Install-Guide.md) — zero-systemd, native-X11 desktop install guide with dark mode, Plank Reloaded, Brave Origin, `skippy-xd`, Rofi, and `sxhkd` hotkeys
+- [ROG MAXIMUS Z790 APEX ENCORE — 1801 Battle-Tuned BIOS Mod & Patcher](Z790-Apex-Encore-1801-Battle-BIOS.md) — deterministic patcher + byte-verified mod reference (HPET `PchInitDxeTgl` fix, AURA EC kill, Stealth Mode, `PchBiosLock=0`, `FLMSTR1`/`HAP`) built with [`usrname1git/UEFITool`](https://github.com/usrname1git/UEFITool)
 - [ROG MAXIMUS Z790 APEX ENCORE — FDO Strap, SPI Header & BIOS 1801 Reference](Z790-Apex-Encore-FDO-SPI-FlashBack-Guide.md) — hardware boardview, FDO pin-strap, SPI header, and FlashBack reference
 
 ### Research & Notes
