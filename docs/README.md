@@ -11,7 +11,14 @@ This directory contains general documentation, guides, and resources that apply 
 
 ## Available Documentation
 
-*Documentation will be added here over time.*
+### Guides
+- [Lean Devuan 6 (Excalibur) + Xorg + `xfwm4` from Bare TTY](Devuan6-Minimal-TTY-Install-Guide.md) — zero-systemd, native-X11 desktop install guide with dark mode, Plank Reloaded, Brave Origin, `skippy-xd`, Rofi, and `sxhkd` hotkeys
+- [ROG MAXIMUS Z790 APEX ENCORE — FDO Strap, SPI Header & BIOS 1801 Reference](Z790-Apex-Encore-FDO-SPI-FlashBack-Guide.md) — hardware boardview, FDO pin-strap, SPI header, and FlashBack reference
+
+### Research & Notes
+- [Hydra Map](hydra_map.md) — callback intelligence report
+- [systemd TLDR](systemd_TLDR.md) — summary notes on systemd architecture and trade-offs
+- [systemd CVEs & Wayland Issues](systemd_CVEs_Wayland_issues.md) — factual reference notes on systemd CVEs and Wayland issues
 
 ### Getting Started
 
