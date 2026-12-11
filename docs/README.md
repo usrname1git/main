@@ -12,6 +12,7 @@ This directory contains general documentation, guides, and resources that apply 
 ## Available Documentation
 
 ### Guides
+- [Compounding Terminal Leverage: PowerShell `$PROFILE`, `$env`, `zsh`/`bash` & `~/.ssh/config`](Shell-Shortcuts-Env-SSH-Config-Guide.md) — eliminate daily friction across Windows, macOS, and Linux with `~/.ssh/config` (`ssh winbox`), PowerShell functions/aliases, clean `$env:` secret separation, and cross-OS shell parity
 - [Pocket Private Cloud: Dual-OS Workstation, Local EXL3 AI & MongoDB Vault via iOS Shortcuts](Pocket-Private-Cloud-iOS-Shortcuts-Guide.md) — native iOS Shortcuts / Android SSH + Tailscale remote control over Windows 11, Devuan Linux VM, local EXL3/LoRA models, MongoDB vault recall, on-demand RustDesk, and local OCR/Whisper/Piper
 - [VMware Workstation & QEMU: Dual-OS Workstations and Zero-Fear Sandboxes](VMware-QEMU-Dual-OS-Sandbox-Guide.md) — how VMs and copy-on-write snapshots work, VMware vs QEMU comparison, `vmrun` / `qcow2` backing-file rewind loops, and NAT/Bridged/Host-Only networking for safe Linux & PowerShell learning
 - [Lean Devuan 6 (Excalibur) + Xorg + `xfwm4` from Bare TTY](Devuan6-Minimal-TTY-Install-Guide.md) — zero-systemd, native-X11 desktop install guide with dark mode, Plank Reloaded, Brave Origin, `skippy-xd`, Rofi, and `sxhkd` hotkeys
